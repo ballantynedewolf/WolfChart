@@ -910,12 +910,13 @@
         to   { -webkit-transform: translate3d(0, 25%, 0); transform: translate3d(0, 25%, 0);}
     }
 
-    /* Tunnel fixation chart: hexagonal rings recede into a central pulsing circle while twisting, over slowly
-       counter-rotating spokes.
-       Each moving part is its own static <svg>, and only the CSS transform and opacity of those <svg> elements are
-       animated. Browsers then rasterise each layer once and move it on the GPU, rather than repainting svg content
-       every frame (Firefox repaints svg on the CPU, which was slow and exhausted memory on low-end machines).
-       Layers are stacked by absolute centring and capped to the chart area to keep their textures small.
+    /* Tunnel fixation chart: hexagonal rings recede into a central pulsing circle while swinging back and forth,
+       over slowly rotating spokes.
+       Each moving part is its own static <svg>, and only the CSS transforms (transform, scale, rotate) and opacity
+       of those <svg> elements are animated. Browsers then rasterise each layer once and move it on the GPU, rather
+       than repainting svg content every frame (Firefox repaints svg on the CPU, which was slow and exhausted memory on low-end machines).
+       Layers are stacked by absolute centring. They are not calibrated: data-screen-height sizes them to 120% of the
+       chart height, and they are capped to the chart width.
        Negative delays start each ring part way through its cycle so the tunnel is full from the first frame.
        The pulsing circle's radius range (100 to 2) is 2/3 of the hexagons' (150 to 3).
        svg.chartThumb is a hidden static copy of the first frame, used for the arrow thumbnails */
@@ -926,8 +927,7 @@
         bottom: 0;
         left: 0;
         margin: auto;
-        max-width: 100%;
-        max-height: 100%;
+        max-width: 100%; /* height is 120% of the chart area (data-screen-height); body overflow hides the excess */
     }
     .tunnelSpokes, .tunnelRing, .tunnelHalo {
         will-change: transform, opacity;
@@ -935,24 +935,30 @@
     .tunnelSpokes {
         animation: tunnelSpin 40s linear infinite;
     }
+    /* Rings recede (scale) and swing together between -30deg and +30deg (rotate). The separate scale and rotate
+       properties let the two animations run independently on the same element. The swing starts at 0deg */
     .tunnelRing {
-        animation: tunnelRecede 8s cubic-bezier(0.25, 0.6, 0.5, 1) infinite;
+        animation: tunnelRecede 8s cubic-bezier(0.25, 0.6, 0.5, 1) infinite,
+                   tunnelSwing 8s ease-in-out -4s infinite alternate;
     }
-    .tunnelRing.r2 { animation-delay: -1s; }
-    .tunnelRing.r3 { animation-delay: -2s; }
-    .tunnelRing.r4 { animation-delay: -3s; }
-    .tunnelRing.r5 { animation-delay: -4s; }
-    .tunnelRing.r6 { animation-delay: -5s; }
-    .tunnelRing.r7 { animation-delay: -6s; }
-    .tunnelRing.r8 { animation-delay: -7s; }
+    .tunnelRing.r2 { animation-delay: -1s, -4s; }
+    .tunnelRing.r3 { animation-delay: -2s, -4s; }
+    .tunnelRing.r4 { animation-delay: -3s, -4s; }
+    .tunnelRing.r5 { animation-delay: -4s, -4s; }
+    .tunnelRing.r6 { animation-delay: -5s, -4s; }
+    .tunnelRing.r7 { animation-delay: -6s, -4s; }
+    .tunnelRing.r8 { animation-delay: -7s, -4s; }
     .tunnelHalo {
         animation: tunnelPulse 2s ease-in-out -1s infinite alternate;
     }
-    /* A hexagon looks the same after 60deg, so the twist loops seamlessly */
     @keyframes tunnelRecede {
-        0%   { transform: scale(1) rotate(0deg); opacity: 0; }
+        0%   { scale: 1; opacity: 0; }
         15%  { opacity: 1; }
-        100% { transform: scale(0.02) rotate(60deg); opacity: 1; }
+        100% { scale: 0.02; opacity: 1; }
+    }
+    @keyframes tunnelSwing {
+        from { rotate: -30deg; }
+        to   { rotate: 30deg; }
     }
     @keyframes tunnelSpin {
         from { transform: rotate(0deg); }
@@ -1880,7 +1886,7 @@
     
     <div class="chart M animated" id="M2" style="background-color: rgba(0,0,0,1);">
         <svg id="mBouncingBall" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-            viewBox="0 0 10 10" width="200px" style="background-color: rgba(0,0,0,1);transform:scale(5,5);">
+            viewBox="0 0 10 10" width="200px" data-screen-height="0.8" style="background-color: rgba(0,0,0,1);">
             <defs>
                 <radialGradient id="ballGrad0" cx="40%" cy="25%">
                     <stop offset="0%" stop-color="rgb(255,120,190)" />
@@ -1908,7 +1914,7 @@
     
     <div class="chart M animated" id="M3" style="background-color: rgba(0,0,0,1);">
         <!--Tunnel fixation chart: one <svg> per moving part, see .tunnelLayer css. Each viewBox unit is 2 arcmin-->
-        <svg id="mTunnel" class="tunnelLayer tunnelSpokes" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="1" stroke-opacity="0.35">
+        <svg id="mTunnel" class="tunnelLayer tunnelSpokes" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="1" stroke-opacity="0.35">
             <line x1="17.3" y1="10" x2="138.6" y2="80" />
             <line x1="0" y1="20" x2="0" y2="160" />
             <line x1="-17.3" y1="10" x2="-138.6" y2="80" />
@@ -1916,16 +1922,16 @@
             <line x1="0" y1="-20" x2="0" y2="-160" />
             <line x1="17.3" y1="-10" x2="138.6" y2="-80" />
         </svg>
-        <svg class="tunnelLayer tunnelRing r1" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r2" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r3" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r4" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r5" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r6" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r7" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelRing r8" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
-        <svg class="tunnelLayer tunnelHalo" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" stroke-width="4"><circle r="100" /></svg>
-        <svg class="chartThumb" style="display:none;" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320">
+        <svg class="tunnelLayer tunnelRing r1" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r2" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r3" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r4" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r5" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r6" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r7" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelRing r8" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4" stroke-linejoin="round"><polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" /></svg>
+        <svg class="tunnelLayer tunnelHalo" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2" stroke-width="4"><circle r="100" /></svg>
+        <svg class="chartThumb" style="display:none;" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" viewBox="-160 -160 320 320" data-screen-height="1.2">
             <g stroke-width="1" stroke-opacity="0.35">
                 <line x1="17.3" y1="10" x2="138.6" y2="80" />
                 <line x1="0" y1="20" x2="0" y2="160" />
@@ -1935,13 +1941,13 @@
                 <line x1="17.3" y1="-10" x2="138.6" y2="-80" />
             </g>
             <g stroke-width="4" stroke-linejoin="round">
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(16.8) scale(0.726)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(30.7) scale(0.499)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(41.3) scale(0.325)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(49) scale(0.199)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(54.3) scale(0.112)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(57.7) scale(0.058)" />
-                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="rotate(59.5) scale(0.029)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.726)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.499)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.325)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.199)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.112)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.058)" />
+                <polygon points="150,0 75,129.9 -75,129.9 -150,0 -75,-129.9 75,-129.9" transform="scale(0.029)" />
             </g>
         </svg>
     </div>
@@ -3611,6 +3617,8 @@ function ConfigWolfChart() {
         });
         //Almost all the pre-loaded svg in these categories is sized by viewBox.
         //Each viewBox unit represents 2 arcmin - the element subtense of a 6/12 line
+        //svg with a data-screen-height attribute are not calibrated: their height is that fraction of the chart area
+        //height (e.g. the animated fixation charts). This function reruns on resize, so they follow the screen size
         //von Graefe charts are sized by 1^ = 1cm @ 1m
         var calib = 120 / $('#iLengOfLine').val();
         var dist = $('#iDistance').val();
@@ -3625,10 +3633,19 @@ function ConfigWolfChart() {
         //select all the svg graphics in these categories and size them
         charts.find('svg').each(function(idx, e) {
             let thisE = $(e);
-            thisE.attr({
-                'width': e.viewBox.baseVal.width * elSubtense,
-                'height': e.viewBox.baseVal.height * elSubtense,
-            });
+            let vb = e.viewBox.baseVal;
+            let screenHeight = parseFloat(thisE.attr('data-screen-height'));
+            if (screenHeight > 0) {
+                thisE.attr({
+                    'width': viewHeight * screenHeight * vb.width / vb.height,
+                    'height': viewHeight * screenHeight,
+                });
+            } else {
+                thisE.attr({
+                    'width': vb.width * elSubtense,
+                    'height': vb.height * elSubtense,
+                });
+            }
             if(localsMirrored == 2) {
                 if(!thisE.parent().hasClass('animated')){thisE.css('transform','scale(-1,1)');}
             }
