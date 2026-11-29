@@ -3243,11 +3243,11 @@ function ConfigWolfChart() {
         } else { //first use
             $(charts[selChart]).show();
         }
-        functionConfigWolfChart.sidebarControls(selCat, selChart);
         //navigation to and display of chart is now finished
-        //update cat and chartThis
+        //update chartThis before the sidebar controls, whose pic-arrow thumbnails are the charts either side of it
         objWolf.chartThis = selChart;
         objWolf.chartThisId = charts[selChart].id;
+        functionConfigWolfChart.sidebarControls(selCat, selChart);
         //store objWolf so that we can come back to the same chart after a reload
         localStorage.setItem("ObjWolf", JSON.stringify(objWolf));
         objWolf[selCat].lastUsed = selChart;
